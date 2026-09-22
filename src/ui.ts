@@ -11,6 +11,9 @@ export interface UiDeps {
   onTheme: () => void;
   onLang: () => void;
   onAbout: () => void;
+  onShare: () => void;
+  onNorth: () => void;
+  onExemptions: () => void;
 }
 
 export interface Ui {
@@ -24,6 +27,9 @@ export interface Ui {
   setParity: (p: Parity) => void;
   // Swaps the theme button's icon to match the active theme (sun in dark mode, moon in light).
   setTheme: (theme: Theme) => void;
+  // Shows/hides the north (compass) FAB and rotates its icon to match the map's current
+  // bearing, so it reads as a compass needle rather than a static button (Task A8).
+  setCompass: (bearing: number, visible: boolean) => void;
   // Reserved container for the Task 11 offline-download banner; hidden until that task fills it.
   offlineBanner: HTMLElement;
   // Opener for the layer panel (src/layers/panel.ts); main.ts owns wiring its click since the
@@ -38,6 +44,10 @@ const CROSSHAIR_SVG = `<svg viewBox="0 0 24 24" width="24" height="24" fill="non
 const LAYERS_SVG = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg>`;
 
 const MORE_SVG = `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`;
+
+// Compass needle: red tip points north, grey tail points south — rotated inline via
+// `transform: rotate()` set from setCompass() so it always points at true north.
+const NORTH_SVG = `<svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 2 15 12 12 10.5 9 12Z" fill="var(--no)"/><path d="M12 22 9 12 12 13.5 15 12Z" fill="currentColor" opacity="0.5"/></svg>`;
 
 const SUN_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>`;
 
@@ -79,9 +89,11 @@ export function mountUi(root: HTMLElement, deps: UiDeps): Ui {
         <button type="button" class="segment" data-parity="even" aria-pressed="${deps.initial.parity === 'even' ? 'true' : 'false'}"></button>
       </div>
       <div class="status" data-status aria-live="polite" aria-atomic="true"></div>
+      <button type="button" class="exemptions-link" data-action="exemptions"></button>
     </div>
     <div class="fab-stack">
       <button type="button" class="fab" data-action="follow" aria-pressed="false">${CROSSHAIR_SVG}</button>
+      <button type="button" class="fab" data-action="north" hidden><span data-north-icon>${NORTH_SVG}</span></button>
       <button type="button" class="fab" data-action="layers">${LAYERS_SVG}</button>
       <button type="button" class="fab" data-action="more">${MORE_SVG}</button>
     </div>
@@ -93,7 +105,7 @@ export function mountUi(root: HTMLElement, deps: UiDeps): Ui {
       <div class="more-sheet__list">
         <button type="button" class="more-sheet__item" data-action="theme"><span data-theme-icon>${deps.initial.theme === 'dark' ? SUN_SVG : MOON_SVG}</span><span data-theme-label></span></button>
         <button type="button" class="more-sheet__item" data-action="lang"><span data-lang-label></span></button>
-        <button type="button" class="more-sheet__item" data-action="share" hidden disabled></button>
+        <button type="button" class="more-sheet__item" data-action="share"><span data-share-label></span></button>
         <button type="button" class="more-sheet__item" data-action="about"><span data-about-label></span></button>
       </div>
     </div>
@@ -107,8 +119,11 @@ export function mountUi(root: HTMLElement, deps: UiDeps): Ui {
   const evenBtn = root.querySelector<HTMLButtonElement>('[data-parity="even"]');
   const statusEl = root.querySelector<HTMLDivElement>('[data-status]');
   const followBtn = root.querySelector<HTMLButtonElement>('[data-action="follow"]');
+  const northBtn = root.querySelector<HTMLButtonElement>('[data-action="north"]');
+  const northIconEl = root.querySelector<HTMLSpanElement>('[data-north-icon]');
   const layersBtn = root.querySelector<HTMLButtonElement>('[data-action="layers"]');
   const moreBtn = root.querySelector<HTMLButtonElement>('[data-action="more"]');
+  const exemptionsBtn = root.querySelector<HTMLButtonElement>('[data-action="exemptions"]');
   const moreSheet = root.querySelector<HTMLDivElement>('.more-sheet');
   const moreCloseBtn = root.querySelector<HTMLButtonElement>('[data-more-close]');
   const moreTitleEl = root.querySelector<HTMLHeadingElement>('#more-sheet-title');
@@ -117,6 +132,8 @@ export function mountUi(root: HTMLElement, deps: UiDeps): Ui {
   const themeLabelEl = root.querySelector<HTMLSpanElement>('[data-theme-label]');
   const langBtn = root.querySelector<HTMLButtonElement>('[data-action="lang"]');
   const langLabelEl = root.querySelector<HTMLSpanElement>('[data-lang-label]');
+  const shareBtn = root.querySelector<HTMLButtonElement>('[data-action="share"]');
+  const shareLabelEl = root.querySelector<HTMLSpanElement>('[data-share-label]');
   const aboutBtn = root.querySelector<HTMLButtonElement>('[data-action="about"]');
   const aboutLabelEl = root.querySelector<HTMLSpanElement>('[data-about-label]');
   const alertEl = root.querySelector<HTMLDivElement>('[data-alert]');
@@ -142,8 +159,10 @@ export function mountUi(root: HTMLElement, deps: UiDeps): Ui {
     deps.onParity('even');
   });
   followBtn?.addEventListener('click', deps.onFollow);
+  northBtn?.addEventListener('click', deps.onNorth);
   themeBtn?.addEventListener('click', deps.onTheme);
   langBtn?.addEventListener('click', deps.onLang);
+  exemptionsBtn?.addEventListener('click', deps.onExemptions);
 
   let restoreMoreBackground: (() => void) | null = null;
 
@@ -179,6 +198,10 @@ export function mountUi(root: HTMLElement, deps: UiDeps): Ui {
     closeMore();
     deps.onAbout();
   });
+  shareBtn?.addEventListener('click', () => {
+    closeMore();
+    deps.onShare();
+  });
 
   function renderStatus(): void {
     if (!statusEl) return;
@@ -193,6 +216,7 @@ export function mountUi(root: HTMLElement, deps: UiDeps): Ui {
     if (evenBtn) evenBtn.textContent = t('even', lang);
     if (followBtn)
       followBtn.setAttribute('aria-label', followOn ? t('stopFollow', lang) : t('follow', lang));
+    if (northBtn) northBtn.setAttribute('aria-label', t('north', lang));
     layersBtnEl.setAttribute('aria-label', t('layers', lang));
     moreBtnEl.setAttribute('aria-label', t('more', lang));
     moreTitleEl?.replaceChildren(document.createTextNode(t('more', lang)));
@@ -206,8 +230,14 @@ export function mountUi(root: HTMLElement, deps: UiDeps): Ui {
       );
     }
     if (langLabelEl) langLabelEl.textContent = lang === 'id' ? 'English' : 'Bahasa Indonesia';
+    if (shareBtn) shareBtn.setAttribute('aria-label', t('share', lang));
+    if (shareLabelEl) shareLabelEl.textContent = t('share', lang);
     if (aboutBtn) aboutBtn.setAttribute('aria-label', t('about', lang));
     if (aboutLabelEl) aboutLabelEl.textContent = t('about', lang);
+    if (exemptionsBtn) {
+      exemptionsBtn.textContent = t('exemptions', lang);
+      exemptionsBtn.setAttribute('aria-label', t('exemptions', lang));
+    }
     document.documentElement.lang = lang;
     if (footerEl) footerEl.textContent = t('dataAsOf', lang);
     renderStatus();
@@ -258,6 +288,10 @@ export function mountUi(root: HTMLElement, deps: UiDeps): Ui {
     },
     setTheme(theme) {
       if (themeIconEl) themeIconEl.innerHTML = theme === 'dark' ? SUN_SVG : MOON_SVG;
+    },
+    setCompass(bearing, visible) {
+      if (northBtn) northBtn.hidden = !visible;
+      if (northIconEl) northIconEl.style.transform = `rotate(${String(-bearing)}deg)`;
     },
     offlineBanner: offlineBannerEl,
     layersButton: layersBtnEl,

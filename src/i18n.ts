@@ -60,6 +60,7 @@ export type StringKey =
   | 'done'
   | 'exemptions'
   | 'exemptionsBody'
+  | 'exemptionsIntro'
   | 'installHint'
   | 'more'
   | 'switchToEn'
@@ -141,6 +142,7 @@ export const STRINGS: Record<Lang, Record<StringKey, string>> = {
     done: 'Selesai',
     exemptions: 'Pengecualian',
     exemptionsBody: 'Kendaraan tertentu bebas gage, misalnya ambulans dan mobil listrik.',
+    exemptionsIntro: 'Kendaraan berikut bebas dari aturan ganjil-genap berdasarkan Pergub DKI.',
     installHint: 'Tambahkan ke layar utama untuk akses offline.',
     more: 'Lainnya',
     switchToEn: 'Switch to English',
@@ -223,6 +225,7 @@ export const STRINGS: Record<Lang, Record<StringKey, string>> = {
     done: 'Done',
     exemptions: 'Exemptions',
     exemptionsBody: 'Some vehicles are exempt from gage, like ambulances and electric cars.',
+    exemptionsIntro: 'These vehicles are exempt from the odd-even rule under Jakarta’s Pergub.',
     installHint: 'Add to your home screen for offline access.',
     more: 'More',
     switchToEn: 'Switch to English',

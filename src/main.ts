@@ -1,5 +1,6 @@
 import './style.css';
 import { registerSW } from 'virtual:pwa-register';
+import { shouldShowNorth } from './compass';
 import { dayKind, isGageActive, jakartaTime, verdict } from './gage';
 import { HOLIDAYS } from './holidays';
 import { addGageLayers, roadState, setGageState } from './gage-layer';
@@ -13,6 +14,7 @@ import { addAttribution, applyTheme, createMap } from './map';
 import { basemapCached, offlineSupported, prefetchBasemap, storageEstimate } from './offline';
 import { createProximity } from './proximity';
 import { GAGE_ROADS } from './roads';
+import { parseHash, serializeHash } from './share';
 import {
   getLang,
   getLayers,
@@ -26,6 +28,7 @@ import {
 } from './store';
 import { mountUi } from './ui';
 import { mountAbout } from './about';
+import { mountExemptionsSheet } from './exemptions-sheet';
 import { APP_VERSION } from './version';
 import { acquireWakeLock } from './wake';
 import type { Fix } from './geo';
@@ -38,6 +41,10 @@ const STATUS_POLL_MS = 30_000;
 const OFFLINE_TOAST_MS = 3000;
 // Never offer the ~80 MB basemap download if it would leave less than this much free.
 const MIN_FREE_STORAGE_BYTES = 200 * 1024 * 1024;
+// Task A8: how long to wait after the map stops moving before writing the new view into the URL
+// hash — avoids rewriting history on every intermediate frame of a pan/zoom gesture.
+const HASH_WRITE_DEBOUNCE_MS = 500;
+const NORTH_EASE_MS = 400;
 
 const app = document.getElementById('app');
 if (!app) throw new Error('missing #app element');
@@ -89,8 +96,18 @@ const ui = mountUi(uiEl, {
     ui.setLang(lang);
     layerPanel.setLang(lang);
     about.setLang(lang);
+    exemptionsSheet.setLang(lang);
     const { verdict: v, active, day } = currentState();
     ui.setStatus(v, active, day);
+  },
+  onShare() {
+    void shareCurrentUrl();
+  },
+  onNorth() {
+    map.easeTo({ bearing: 0, pitch: 0, duration: NORTH_EASE_MS });
+  },
+  onExemptions() {
+    exemptionsSheet.open();
   },
 });
 
@@ -102,11 +119,44 @@ const about = mountAbout(aboutEl, {
   onClose() {
     ui.layersButton.focus();
   },
+  onExemptions() {
+    exemptionsSheet.open();
+  },
+});
+
+const exemptionsEl = document.createElement('div');
+app.append(exemptionsEl);
+const exemptionsSheet = mountExemptionsSheet(exemptionsEl, {
+  lang,
+  // The sheet restores focus to whichever control opened it; nothing to do here.
+  onClose() {},
 });
 
 // The manager only ever sees maplibregl.Map through this narrow, hand-picked interface (see
 // src/layers/types.ts) — cast once here rather than have every call site cast individually.
 const layerManager = createLayerManager(map as unknown as MapLike, () => theme);
+
+// Task A8: every id the layer store/panel know about, gage included — used both to validate an
+// incoming share-URL hash and to decide which ids setLayer() must touch (on *and* off) so a
+// shared link's layer set fully replaces whatever was already in localStorage.
+const ALL_LAYER_IDS = LAYERS.map((def) => def.id);
+
+// Applies a share-URL hash (Task A8): a view jump and/or a full layer-set replacement. Used both
+// on first load and for a manually-edited/back-navigated hash (see the hashchange listener
+// below). Never throws — parseHash() already guarantees that for malformed input.
+function applyHash(hash: string): void {
+  const parsed = parseHash(hash, ALL_LAYER_IDS);
+  if (!parsed) return;
+  if (parsed.view) {
+    map.jumpTo({ center: [parsed.view.lon, parsed.view.lat], zoom: parsed.view.zoom });
+  }
+  if (parsed.layers) {
+    const wanted = new Set(parsed.layers);
+    for (const id of ALL_LAYER_IDS) setLayer(id, wanted.has(id));
+  }
+}
+
+applyHash(location.hash);
 
 // Gage predates the generic layer system (src/gage-layer.ts), so its on/off state is tracked
 // here rather than going through the manager; proximity alerts must stay off while it's hidden.
@@ -258,6 +308,74 @@ map.on('dragstart', () => {
   if (followOn) stopFollow();
 });
 
+// North/compass FAB (Task A8): visible only once the map is rotated or tilted away from its
+// default north-up, flat view; its icon rotates to keep pointing at true north.
+function updateCompass(): void {
+  const bearing = map.getBearing();
+  ui.setCompass(bearing, shouldShowNorth(bearing, map.getPitch()));
+}
+map.on('rotate', updateCompass);
+map.on('pitchend', updateCompass);
+map.on('moveend', updateCompass);
+updateCompass();
+
+// Share URL hash (Task A8): keeps `location.hash` in sync with the current view + layer set via
+// `history.replaceState` (never pushState, so it never pollutes back/forward), debounced on
+// 'moveend' so a pan/zoom gesture doesn't rewrite history on every frame.
+function currentHash(): string {
+  const center = map.getCenter();
+  return serializeHash({ zoom: map.getZoom(), lat: center.lat, lon: center.lng }, [...getLayers()]);
+}
+
+function writeHash(): void {
+  const hash = currentHash();
+  if (hash === location.hash) return;
+  history.replaceState(null, '', location.pathname + location.search + hash);
+}
+
+let hashWriteTimer: ReturnType<typeof setTimeout> | null = null;
+map.on('moveend', () => {
+  if (hashWriteTimer !== null) clearTimeout(hashWriteTimer);
+  hashWriteTimer = setTimeout(writeHash, HASH_WRITE_DEBOUNCE_MS);
+});
+
+// replaceState() does not fire hashchange, so every event here is real navigation (manual edit,
+// back/forward) and is applied. A pending debounced write is cancelled first: the user's
+// navigation wins over a stale camera position.
+window.addEventListener('hashchange', () => {
+  if (hashWriteTimer !== null) {
+    clearTimeout(hashWriteTimer);
+    hashWriteTimer = null;
+  }
+  applyHash(location.hash);
+});
+
+function buildShareUrl(): string {
+  const hash = currentHash();
+  return `${location.origin}${location.pathname}${hash}`;
+}
+
+async function shareCurrentUrl(): Promise<void> {
+  const url = buildShareUrl();
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ url });
+      return;
+    } catch {
+      // User cancelled the share sheet, or the platform rejected it — fall through to clipboard.
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    ui.showToast(t('shareCopied', lang));
+    return;
+  } catch {
+    // No clipboard access (e.g. insecure context, permission denied) — last resort: show the
+    // link itself so the user can select/copy it manually. Never throw out of here.
+  }
+  ui.showToast(url);
+}
+
 // `getLayers()` returns the store's own Set instance, mutated in place by setLayer() — the panel
 // always reads current state from it, so there's nothing extra to push on toggle besides the
 // store write itself.
@@ -289,6 +407,9 @@ function syncBasemapStations(): void {
 subscribe(() => {
   applyGageVisibility(getLayers().has('gage'));
   void layerManager.apply(nonGageLayers()).then(syncBasemapStations);
+  // Covers every store write, not just layer toggles, but writeHash() is a cheap no-op unless
+  // the serialized hash actually differs from what's already in the URL.
+  writeHash();
 });
 
 {

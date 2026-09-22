@@ -9,6 +9,9 @@ function deps() {
     onTheme: vi.fn(),
     onLang: vi.fn(),
     onAbout: vi.fn(),
+    onShare: vi.fn(),
+    onNorth: vi.fn(),
+    onExemptions: vi.fn(),
   };
 }
 
@@ -138,10 +141,42 @@ describe('mountUi initial state', () => {
 });
 
 describe('mountUi FAB set', () => {
-  it('shows exactly 3 fabs: follow, layers, more', () => {
+  it('shows exactly 4 fabs: follow, north, layers, more', () => {
     mountUi(root, deps());
     const fabs = [...root.querySelectorAll('.fab-stack > .fab')];
-    expect(fabs.map((b) => b.getAttribute('data-action'))).toEqual(['follow', 'layers', 'more']);
+    expect(fabs.map((b) => b.getAttribute('data-action'))).toEqual([
+      'follow',
+      'north',
+      'layers',
+      'more',
+    ]);
+  });
+
+  it('the north fab is hidden by default and calls onNorth when clicked', () => {
+    const d = deps();
+    mountUi(root, d);
+    const northBtn = root.querySelector<HTMLButtonElement>('[data-action="north"]');
+    expect(northBtn?.hidden).toBe(true);
+    northBtn?.click();
+    expect(d.onNorth).toHaveBeenCalledTimes(1);
+  });
+
+  it('setCompass toggles the north fab visibility and rotates its icon', () => {
+    const ui = mountUi(root, deps());
+    const northBtn = root.querySelector<HTMLButtonElement>('[data-action="north"]');
+    const icon = root.querySelector<HTMLElement>('[data-north-icon]');
+    ui.setCompass(45, true);
+    expect(northBtn?.hidden).toBe(false);
+    expect(icon?.style.transform).toBe('rotate(-45deg)');
+    ui.setCompass(0, false);
+    expect(northBtn?.hidden).toBe(true);
+  });
+
+  it('the exemptions link calls onExemptions when clicked', () => {
+    const d = deps();
+    mountUi(root, d);
+    root.querySelector<HTMLButtonElement>('[data-action="exemptions"]')?.click();
+    expect(d.onExemptions).toHaveBeenCalledTimes(1);
   });
 
   it('exposes a layersButton element with an aria-label', () => {
@@ -150,13 +185,22 @@ describe('mountUi FAB set', () => {
     expect(ui.layersButton.getAttribute('aria-label')).toBeTruthy();
   });
 
-  it('theme, lang, share and about live inside the more sheet; share stays hidden, about is visible', () => {
+  it('theme, lang, share and about all live inside the more sheet, visible', () => {
     mountUi(root, deps());
     const sheet = root.querySelector('.more-sheet');
     expect(sheet?.querySelector('[data-action="theme"]')).not.toBeNull();
     expect(sheet?.querySelector('[data-action="lang"]')).not.toBeNull();
-    expect(sheet?.querySelector('[data-action="share"]')?.hasAttribute('hidden')).toBe(true);
+    expect(sheet?.querySelector('[data-action="share"]')?.hasAttribute('hidden')).toBe(false);
     expect(sheet?.querySelector('[data-action="about"]')?.hasAttribute('hidden')).toBe(false);
+  });
+
+  it('clicking the share item closes the more sheet and calls onShare', () => {
+    const d = deps();
+    const ui = mountUi(root, d);
+    ui.openMore();
+    root.querySelector<HTMLButtonElement>('[data-action="share"]')?.click();
+    expect(d.onShare).toHaveBeenCalledTimes(1);
+    expect(root.querySelector('.more-sheet')?.hasAttribute('hidden')).toBe(true);
   });
 
   it('clicking the about item closes the more sheet and calls onAbout', () => {
@@ -208,7 +252,7 @@ describe('mountUi FAB set', () => {
 
     ui.openMore();
 
-    // share is hidden for now; close/theme/lang/about are the focusable elements.
+    // close/theme/lang/share/about are the focusable elements.
     const focusable = [
       ...sheet.querySelectorAll<HTMLElement>(
         'button:not([disabled]):not([hidden]), [data-more-close]',

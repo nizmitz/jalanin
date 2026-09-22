@@ -14,6 +14,7 @@ import type { Lang } from './i18n';
 export interface AboutOptions {
   lang: Lang;
   onClose: () => void;
+  onExemptions: () => void;
   version: string;
   // Injected for tests so a fixed "now" can be asserted against a real data file's data_as_of
   // without waiting for it to actually go stale.
@@ -77,6 +78,10 @@ export function mountAbout(root: HTMLElement, opts: AboutOptions): About {
           </table>
         </section>
         <section class="about-section">
+          <button type="button" class="about-exemptions-link" data-action="exemptions">${escapeHtml(t('exemptions', lang))}</button>
+          <p>${escapeHtml(t('exemptionsBody', lang))}</p>
+        </section>
+        <section class="about-section">
           <p class="about-attribution">${escapeHtml(t('attributionText', lang))}</p>
           <p class="about-disclaimer">${escapeHtml(t('disclaimer', lang))}</p>
         </section>
@@ -105,6 +110,12 @@ export function mountAbout(root: HTMLElement, opts: AboutOptions): About {
       close();
       opts.onClose();
     });
+    sheet
+      .querySelector<HTMLButtonElement>('[data-action="exemptions"]')
+      ?.addEventListener('click', () => {
+        close();
+        opts.onExemptions();
+      });
   }
 
   // Mirrors main.ts's own offline-banner download flow (kept untouched there) so the About sheet

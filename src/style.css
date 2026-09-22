@@ -180,6 +180,21 @@ button {
   border-color: var(--no);
 }
 
+/* "Pengecualian" link next to the gage status chip (src/exemptions-sheet.ts). */
+.exemptions-link {
+  flex: none;
+  height: 48px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .fab-stack {
   position: absolute;
   right: 12px;
@@ -188,6 +203,11 @@ button {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* .fab sets display, which would otherwise beat the browser's [hidden] rule. */
+.fab[hidden] {
+  display: none;
 }
 
 .fab {
@@ -499,4 +519,35 @@ button {
 .badge--amber {
   background: var(--amber);
   color: #141414;
+}
+
+.exemptions-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exemptions-item {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.exemptions-item:last-child {
+  border-bottom: none;
+}
+
+.exemptions-item__label {
+  display: block;
+  font-weight: 700;
+}
+
+.exemptions-item__note {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.exemptions-asof {
+  color: var(--muted);
+  font-size: 12px;
 }
