@@ -1,0 +1,13 @@
+{
+  "as_of": "2026-09-22",
+  "source": [
+    "https://ekonomi.bisnis.com/read/20260106/98/1942136/lengkap-tarif-transjakarta-krl-mrt-hingga-lrt-awal-2026"
+  ],
+  "operators": {
+    "mrt": { "min": 3000, "max": 14000 },
+    "lrtJakarta": { "min": 5000, "max": 5000 },
+    "lrtJabodebek": { "min": 5000, "max": 20000 },
+    "krl": { "min": 3000, "max": 3000, "note": "3 km pertama; naik bertahap per 25 km" },
+    "transjakarta": { "min": 3500, "max": 3500, "note": "Rp2.000 pukul 05.00-07.00" }
+  }
+}

@@ -1,14 +1,101 @@
-import type { Feature, FeatureCollection, GeoJsonProperties } from 'geojson';
+import type { Feature, FeatureCollection, GeoJsonProperties, Point } from 'geojson';
 import type { ExpressionSpecification } from 'maplibre-gl';
 import mrtRaw from '../../data/layers/mrt.geojson?raw';
 import lrtRaw from '../../data/layers/lrt.geojson?raw';
 import krlRaw from '../../data/layers/krl.geojson?raw';
 import transjakartaRaw from '../../data/layers/transjakarta.geojson?raw';
+import parkrideRaw from '../../data/layers/parkride.geojson?raw';
+import faresRaw from '../../data/curated/fares.json';
 import { escapeHtml } from '../html';
-import type { StringKey } from '../i18n';
+import { t } from '../i18n';
+import type { Lang, StringKey } from '../i18n';
 import type { Theme } from '../theme';
-import type { TransitLineProps, TransitStationProps } from '../types';
+import type { ParkRideProps, TransitLineProps, TransitStationProps } from '../types';
 import type { LayerDef, LayerStyleSpec, LegendEntry } from './types';
+
+// One-way dependency: this module reads the park & ride *data* (for the "nearby parking" line
+// in a station popup) and the fares curated file (for the fare hint), but never imports
+// src/layers/parkride.ts's LayerDef — that would create a cycle if parkride.ts ever needed
+// transit data back.
+interface FareRange {
+  min: number;
+  max: number;
+  note?: string;
+}
+interface FaresData {
+  as_of: string;
+  source: string[];
+  operators: {
+    mrt: FareRange;
+    lrtJakarta: FareRange;
+    lrtJabodebek: FareRange;
+    krl: FareRange;
+    transjakarta: FareRange;
+  };
+}
+const FARES = faresRaw as FaresData;
+
+export interface ParkRidePoint {
+  name: string;
+  station: string;
+  lon: number;
+  lat: number;
+}
+
+const PARK_RIDE_POINTS: ParkRidePoint[] = (
+  JSON.parse(parkrideRaw) as FeatureCollection<Point, ParkRideProps>
+).features.map((f) => ({
+  name: f.properties.name,
+  station: f.properties.station,
+  lon: f.geometry.coordinates[0] ?? 0,
+  lat: f.geometry.coordinates[1] ?? 0,
+}));
+
+const NEARBY_PARKING_M = 600;
+const NEARBY_PARKING_LIMIT = 3;
+
+// Same flat-earth approximation used by scripts/build-transit.ts and scripts/build-parkride.ts;
+// accurate enough at Jakarta's latitude for a few hundred metres.
+function metresBetween(lon1: number, lat1: number, lon2: number, lat2: number): number {
+  const dLat = (lat2 - lat1) * 111_320;
+  const dLon = (lon2 - lon1) * 111_320 * Math.cos((lat1 * Math.PI) / 180);
+  return Math.hypot(dLat, dLon);
+}
+
+// Up to NEARBY_PARKING_LIMIT park & ride points within NEARBY_PARKING_M metres of a station,
+// nearest first. `points` defaults to the real parkride.geojson data; tests pass a synthetic
+// fixture instead.
+export function nearbyParking(
+  lon: number,
+  lat: number,
+  points: readonly ParkRidePoint[] = PARK_RIDE_POINTS,
+): { name: string; distanceM: number }[] {
+  return points
+    .map((p) => ({ name: p.name, distanceM: metresBetween(lon, lat, p.lon, p.lat) }))
+    .filter((p) => p.distanceM <= NEARBY_PARKING_M)
+    .sort((a, b) => a.distanceM - b.distanceM)
+    .slice(0, NEARBY_PARKING_LIMIT);
+}
+
+function formatFareRange(range: FareRange): string {
+  const fmt = (n: number) => `Rp${n.toLocaleString('id-ID')}`;
+  return range.min === range.max ? fmt(range.min) : `${fmt(range.min)}–${fmt(range.max)}`;
+}
+
+// Maps a station's `network` tag (as OSM spells it, e.g. "LRT Jakarta", "KAI Commuter") to the
+// matching fares.json operator, or undefined when it doesn't match a known operator (a foreign
+// network tag, or an empty string).
+export function fareHint(network: string): string | undefined {
+  const n = network.toLowerCase();
+  let range: FareRange | undefined;
+  if (n.includes('jabodebek')) range = FARES.operators.lrtJabodebek;
+  else if (n.includes('lrt')) range = FARES.operators.lrtJakarta;
+  else if (n.includes('mrt')) range = FARES.operators.mrt;
+  else if (n.includes('kai commuter') || n.includes('krl')) range = FARES.operators.krl;
+  else if (n.includes('transjakarta')) range = FARES.operators.transjakarta;
+  if (!range) return undefined;
+  return formatFareRange(range);
+}
 
 type TransitId = 'mrt' | 'lrt' | 'krl' | 'transjakarta';
 
@@ -36,8 +123,26 @@ function isStationProps(p: GeoJsonProperties): p is TransitStationProps {
   return p !== null && Array.isArray((p as { lines?: unknown }).lines);
 }
 
-export function transitDef(id: TransitId, labelKey: StringKey, data: FeatureCollection): LayerDef {
+export function transitDef(
+  id: TransitId,
+  labelKey: StringKey,
+  data: FeatureCollection,
+  parkRidePoints: readonly ParkRidePoint[] = PARK_RIDE_POINTS,
+): LayerDef {
   const lines = lineFeatures(data);
+
+  // Precomputed once per network at module load (not per popup open): each station feature
+  // carries its own coordinates, which `popup()` below never receives (LayerDef.popup only gets
+  // `properties`), so the nearby-parking lookup has to happen here, keyed by station name, while
+  // geometry is still in scope.
+  const parkingByStation = new Map<string, { name: string; distanceM: number }[]>();
+  for (const f of data.features) {
+    if (f.geometry.type !== 'Point' || !isStationProps(f.properties)) continue;
+    const [lon, lat] = f.geometry.coordinates;
+    if (lon === undefined || lat === undefined) continue;
+    parkingByStation.set(f.properties.name, nearbyParking(lon, lat, parkRidePoints));
+  }
+
   const first = lines[0];
   const defaultColour = first ? first.properties.colour : '#6B7A8F';
   const colourByRef = new Map(lines.map((f) => [f.properties.ref, f.properties.colour]));
@@ -115,7 +220,7 @@ export function transitDef(id: TransitId, labelKey: StringKey, data: FeatureColl
     return specs;
   }
 
-  function popup(props: GeoJsonProperties): string {
+  function popup(props: GeoJsonProperties, lang: Lang): string {
     if (isStationProps(props)) {
       const chips = props.lines
         .map((ref) => {
@@ -123,7 +228,24 @@ export function transitDef(id: TransitId, labelKey: StringKey, data: FeatureColl
           return `<span class="chip" style="background:${escapeHtml(colour)}">${escapeHtml(ref)}</span>`;
         })
         .join('');
-      return `<b>${escapeHtml(props.name)}</b><br>${chips}<br><small>${escapeHtml(props.network)}</small>`;
+      const parts = [
+        `<b>${escapeHtml(props.name)}</b><br>${chips}<br><small>${escapeHtml(props.network)}</small>`,
+      ];
+
+      const nearby = parkingByStation.get(props.name) ?? [];
+      if (nearby.length > 0) {
+        const items = nearby
+          .map((p) => `<li>${escapeHtml(p.name)} · ${String(Math.round(p.distanceM))} m</li>`)
+          .join('');
+        parts.push(`<br><small>${escapeHtml(t('nearbyParking', lang))}</small><ul>${items}</ul>`);
+      }
+
+      const fare = fareHint(props.network);
+      if (fare) {
+        parts.push(`<small>${escapeHtml(t('fareHint', lang))}: ${escapeHtml(fare)}</small>`);
+      }
+
+      return parts.join('');
     }
     const p = props as Partial<TransitLineProps> | null;
     const ref = p?.ref ?? '';

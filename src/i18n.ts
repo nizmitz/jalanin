@@ -79,7 +79,13 @@ export type StringKey =
   | 'installHintIOS'
   | 'installHintAndroid'
   | 'dataSourceHolidays'
-  | 'dataSourceBasemap';
+  | 'dataSourceBasemap'
+  | 'nearbyParking'
+  | 'fareHint'
+  | 'capacity'
+  | 'tarif'
+  | 'official'
+  | 'osmSource';
 
 export const STRINGS: Record<Lang, Record<StringKey, string>> = {
   id: {
@@ -164,6 +170,12 @@ export const STRINGS: Record<Lang, Record<StringKey, string>> = {
     installHintAndroid: 'Android: Pasang aplikasi',
     dataSourceHolidays: 'Hari libur nasional',
     dataSourceBasemap: 'Peta dasar',
+    nearbyParking: 'Parkir terdekat',
+    fareHint: 'Tarif',
+    capacity: 'Kapasitas',
+    tarif: 'Tarif parkir',
+    official: 'Resmi Dishub',
+    osmSource: 'Sumber OSM',
   },
   en: {
     title: 'Jalanin',
@@ -246,6 +258,12 @@ export const STRINGS: Record<Lang, Record<StringKey, string>> = {
     installHintAndroid: 'Android: Install app',
     dataSourceHolidays: 'National holidays',
     dataSourceBasemap: 'Basemap',
+    nearbyParking: 'Nearby parking',
+    fareHint: 'Fare',
+    capacity: 'Capacity',
+    tarif: 'Parking rate',
+    official: 'Official (Dishub)',
+    osmSource: 'OSM source',
   },
 };
 

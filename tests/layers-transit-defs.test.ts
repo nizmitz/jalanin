@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { KRL, LRT, MRT, TRANSJAKARTA, transitDef } from '../src/layers/transit';
+import {
+  KRL,
+  LRT,
+  MRT,
+  TRANSJAKARTA,
+  fareHint,
+  nearbyParking,
+  transitDef,
+} from '../src/layers/transit';
+import type { ParkRidePoint } from '../src/layers/transit';
 import type { FeatureCollection } from 'geojson';
 
 function fc(features: FeatureCollection['features']): FeatureCollection {
@@ -151,5 +160,69 @@ describe('MRT/LRT/KRL/TRANSJAKARTA registry defs', () => {
     expect(LRT.id).toBe('lrt');
     expect(KRL.id).toBe('krl');
     expect(TRANSJAKARTA.id).toBe('transjakarta');
+  });
+});
+
+describe('nearbyParking', () => {
+  const points: ParkRidePoint[] = [
+    { name: 'Park & Ride A', station: 'Station A', lon: 106.8, lat: -6.2 },
+    { name: 'Park & Ride Far', station: 'Station A', lon: 108, lat: -7 },
+  ];
+
+  it('returns points within 600 m, nearest first, and excludes far ones', () => {
+    const result = nearbyParking(106.8001, -6.2001, points);
+    expect(result).toHaveLength(1);
+    expect(result[0]?.name).toBe('Park & Ride A');
+    expect(result[0]?.distanceM).toBeLessThan(600);
+  });
+
+  it('returns an empty array when nothing is within range', () => {
+    expect(nearbyParking(110, -8, points)).toEqual([]);
+  });
+});
+
+describe('fareHint', () => {
+  it('maps MRT/KRL/Transjakarta networks to a fare range', () => {
+    expect(fareHint('MRT Jakarta')).toBe('Rp3.000–Rp14.000');
+    expect(fareHint('KAI Commuter')).toBe('Rp3.000');
+    expect(fareHint('Transjakarta')).toBe('Rp3.500');
+  });
+
+  it('distinguishes LRT Jakarta from LRT Jabodebek', () => {
+    expect(fareHint('LRT Jakarta')).toBe('Rp5.000');
+    expect(fareHint('LRT Jabodebek')).toBe('Rp5.000–Rp20.000');
+  });
+
+  it('returns undefined for an unrecognised network', () => {
+    expect(fareHint('Angkutan Kota')).toBeUndefined();
+  });
+});
+
+describe('station popup with nearby parking (synthetic fixture)', () => {
+  const parkRidePoints: ParkRidePoint[] = [
+    { name: 'Park & Ride Dekat', station: 'Stasiun A', lon: 106.8, lat: -6.2 },
+  ];
+
+  const dataWithStation = fc([
+    {
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [106.8001, -6.2001] },
+      properties: { name: 'Stasiun A', network: 'MRT Jakarta', lines: ['M'] },
+    },
+  ]);
+
+  it('lists a nearby park & ride point with its distance and a fare hint', () => {
+    const def = transitDef('mrt', 'layerMrt', dataWithStation, parkRidePoints);
+    const html = def.popup?.({ name: 'Stasiun A', network: 'MRT Jakarta', lines: ['M'] }, 'id');
+    expect(html).toContain('Park &amp; Ride Dekat');
+    expect(html).toMatch(/\d+ m/);
+    expect(html).toContain('Rp3.000');
+  });
+
+  it('omits the parking list when nothing is within 600 m', () => {
+    const def = transitDef('mrt', 'layerMrt', dataWithStation, []);
+    const html =
+      def.popup?.({ name: 'Stasiun A', network: 'MRT Jakarta', lines: ['M'] }, 'id') ?? '';
+    expect(html).not.toContain('Park &amp; Ride');
   });
 });
