@@ -35,6 +35,8 @@ export interface Ui {
   // Opener for the layer panel (src/layers/panel.ts); main.ts owns wiring its click since the
   // panel needs the layer registry and map, which ui.ts doesn't know about.
   layersButton: HTMLButtonElement;
+  // Opener for the search sheet (src/search-sheet.ts); same reasoning as layersButton.
+  searchButton: HTMLButtonElement;
   openMore: () => void;
   closeMore: () => void;
 }
@@ -44,6 +46,8 @@ const CROSSHAIR_SVG = `<svg viewBox="0 0 24 24" width="24" height="24" fill="non
 const LAYERS_SVG = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg>`;
 
 const MORE_SVG = `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`;
+
+const SEARCH_SVG = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`;
 
 // Compass needle: red tip points north, grey tail points south — rotated inline via
 // `transform: rotate()` set from setCompass() so it always points at true north.
@@ -95,6 +99,7 @@ export function mountUi(root: HTMLElement, deps: UiDeps): Ui {
       <button type="button" class="fab" data-action="follow" aria-pressed="false">${CROSSHAIR_SVG}</button>
       <button type="button" class="fab" data-action="north" hidden><span data-north-icon>${NORTH_SVG}</span></button>
       <button type="button" class="fab" data-action="layers">${LAYERS_SVG}</button>
+      <button type="button" class="fab" data-action="search">${SEARCH_SVG}</button>
       <button type="button" class="fab" data-action="more">${MORE_SVG}</button>
     </div>
     <div class="sheet more-sheet" role="dialog" aria-modal="true" aria-labelledby="more-sheet-title" hidden>
@@ -122,6 +127,7 @@ export function mountUi(root: HTMLElement, deps: UiDeps): Ui {
   const northBtn = root.querySelector<HTMLButtonElement>('[data-action="north"]');
   const northIconEl = root.querySelector<HTMLSpanElement>('[data-north-icon]');
   const layersBtn = root.querySelector<HTMLButtonElement>('[data-action="layers"]');
+  const searchBtn = root.querySelector<HTMLButtonElement>('[data-action="search"]');
   const moreBtn = root.querySelector<HTMLButtonElement>('[data-action="more"]');
   const exemptionsBtn = root.querySelector<HTMLButtonElement>('[data-action="exemptions"]');
   const moreSheet = root.querySelector<HTMLDivElement>('.more-sheet');
@@ -142,12 +148,13 @@ export function mountUi(root: HTMLElement, deps: UiDeps): Ui {
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
   const offlineBannerEl = root.querySelector<HTMLDivElement>('[data-offline-banner]');
   if (!offlineBannerEl) throw new Error('missing offline banner slot');
-  if (!layersBtn || !moreBtn || !moreSheet || !moreCloseBtn) {
+  if (!layersBtn || !searchBtn || !moreBtn || !moreSheet || !moreCloseBtn) {
     throw new Error('missing fab-stack or more-sheet element');
   }
   // Reassigned to non-nullable bindings so the closures below (which TS can't narrow across
   // function boundaries) don't need a non-null assertion on every access.
   const layersBtnEl: HTMLButtonElement = layersBtn;
+  const searchBtnEl: HTMLButtonElement = searchBtn;
   const moreBtnEl: HTMLButtonElement = moreBtn;
   const moreSheetEl: HTMLDivElement = moreSheet;
   const moreCloseBtnEl: HTMLButtonElement = moreCloseBtn;
@@ -218,6 +225,7 @@ export function mountUi(root: HTMLElement, deps: UiDeps): Ui {
       followBtn.setAttribute('aria-label', followOn ? t('stopFollow', lang) : t('follow', lang));
     if (northBtn) northBtn.setAttribute('aria-label', t('north', lang));
     layersBtnEl.setAttribute('aria-label', t('layers', lang));
+    searchBtnEl.setAttribute('aria-label', t('search', lang));
     moreBtnEl.setAttribute('aria-label', t('more', lang));
     moreTitleEl?.replaceChildren(document.createTextNode(t('more', lang)));
     moreCloseBtnEl.setAttribute('aria-label', t('close', lang));
@@ -295,6 +303,7 @@ export function mountUi(root: HTMLElement, deps: UiDeps): Ui {
     },
     offlineBanner: offlineBannerEl,
     layersButton: layersBtnEl,
+    searchButton: searchBtnEl,
     openMore,
     closeMore,
   };

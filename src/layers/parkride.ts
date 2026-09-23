@@ -1,4 +1,4 @@
-import type { FeatureCollection, GeoJsonProperties } from 'geojson';
+import type { Feature, FeatureCollection, GeoJsonProperties } from 'geojson';
 import type { ExpressionSpecification } from 'maplibre-gl';
 import parkrideRaw from '../../data/layers/parkride.geojson?raw';
 import { escapeHtml } from '../html';
@@ -104,6 +104,13 @@ function parse(raw: string): FeatureCollection {
   return JSON.parse(raw) as FeatureCollection;
 }
 
+// Search index (Task A9): `sub` is the station it serves, so a result reads e.g. "Parkir Blok M
+// · Blok M".
+function searchable(feature: Feature): { name: string; sub?: string } | null {
+  if (!isParkRideProps(feature.properties)) return null;
+  return { name: feature.properties.name, sub: feature.properties.station };
+}
+
 export const PARKRIDE: LayerDef = {
   id: 'parkride',
   group: 'transit',
@@ -112,6 +119,7 @@ export const PARKRIDE: LayerDef = {
   data: parse(parkrideRaw),
   layers,
   popup,
+  searchable,
   legend: [
     { colour: OFFICIAL_COLOUR, labelKey: 'official' },
     { colour: OSM_COLOUR, labelKey: 'osmSource' },

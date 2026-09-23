@@ -141,13 +141,14 @@ describe('mountUi initial state', () => {
 });
 
 describe('mountUi FAB set', () => {
-  it('shows exactly 4 fabs: follow, north, layers, more', () => {
+  it('shows exactly 5 fabs: follow, north, layers, search, more', () => {
     mountUi(root, deps());
     const fabs = [...root.querySelectorAll('.fab-stack > .fab')];
     expect(fabs.map((b) => b.getAttribute('data-action'))).toEqual([
       'follow',
       'north',
       'layers',
+      'search',
       'more',
     ]);
   });
@@ -183,6 +184,12 @@ describe('mountUi FAB set', () => {
     const ui = mountUi(root, deps());
     expect(ui.layersButton).toBeInstanceOf(HTMLButtonElement);
     expect(ui.layersButton.getAttribute('aria-label')).toBeTruthy();
+  });
+
+  it('exposes a searchButton element with an aria-label', () => {
+    const ui = mountUi(root, deps());
+    expect(ui.searchButton).toBeInstanceOf(HTMLButtonElement);
+    expect(ui.searchButton.getAttribute('aria-label')).toBeTruthy();
   });
 
   it('theme, lang, share and about all live inside the more sheet, visible', () => {

@@ -1,19 +1,24 @@
 import './style.css';
+import * as maplibregl from 'maplibre-gl';
 import { registerSW } from 'virtual:pwa-register';
 import { shouldShowNorth } from './compass';
 import { dayKind, isGageActive, jakartaTime, verdict } from './gage';
 import { HOLIDAYS } from './holidays';
 import { addGageLayers, roadState, setGageState } from './gage-layer';
 import { addUserLayers, bearingForFollow, startCompass, startWatch, updateUser } from './geo';
+import { escapeHtml } from './html';
 import { t } from './i18n';
 import { createLayerManager } from './layers/manager';
 import { TRANSIT_IDS } from './layers/transit';
 import { mountLayerPanel } from './layers/panel';
-import { LAYERS } from './layers/registry';
+import { getLayerDef, LAYERS } from './layers/registry';
 import { addAttribution, applyTheme, createMap } from './map';
 import { basemapCached, offlineSupported, prefetchBasemap, storageEstimate } from './offline';
 import { createProximity } from './proximity';
+import { buildIssueUrl } from './report';
 import { GAGE_ROADS } from './roads';
+import { buildIndex, search as searchIndex } from './search';
+import { mountSearchSheet } from './search-sheet';
 import { parseHash, serializeHash } from './share';
 import {
   getLang,
@@ -33,6 +38,7 @@ import { APP_VERSION } from './version';
 import { acquireWakeLock } from './wake';
 import type { Fix } from './geo';
 import type { MapLike } from './layers/types';
+import type { SearchItem } from './search';
 import type { Theme } from './theme';
 import type { DayKind, Parity } from './gage';
 import type { ReleaseWakeLock } from './wake';
@@ -45,6 +51,11 @@ const MIN_FREE_STORAGE_BYTES = 200 * 1024 * 1024;
 // hash — avoids rewriting history on every intermediate frame of a pan/zoom gesture.
 const HASH_WRITE_DEBOUNCE_MS = 500;
 const NORTH_EASE_MS = 400;
+// Task A9: how a chosen search result frames the map — a corridor/road gets its whole extent
+// fitted with room to breathe, a point (station, park & ride) gets centred at a fixed zoom.
+const SEARCH_FIT_PADDING = 60;
+const SEARCH_FIT_MAX_ZOOM = 16;
+const SEARCH_POINT_ZOOM = 15;
 
 const app = document.getElementById('app');
 if (!app) throw new Error('missing #app element');
@@ -97,6 +108,7 @@ const ui = mountUi(uiEl, {
     layerPanel.setLang(lang);
     about.setLang(lang);
     exemptionsSheet.setLang(lang);
+    searchSheet.setLang(lang);
     const { verdict: v, active, day } = currentState();
     ui.setStatus(v, active, day);
   },
@@ -394,6 +406,77 @@ const layerPanel = mountLayerPanel(uiEl, {
 ui.layersButton.addEventListener('click', () => {
   ui.closeMore();
   layerPanel.open();
+});
+
+// Search (Task A9): layer data only, never a geocoder — the sheet's own copy says so. Choosing a
+// result enables its layer if it was off, frames the map on it, then opens that feature's own
+// popup the same way tapping it on the map would.
+function reportLinkHtml(
+  layerId: string,
+  name: string | undefined,
+  lon: number,
+  lat: number,
+): string {
+  const url = buildIssueUrl({
+    layer: layerId,
+    ...(name ? { name } : {}),
+    lat: Number(lat.toFixed(5)),
+    lon: Number(lon.toFixed(5)),
+    version: APP_VERSION,
+  });
+  return `<br><a class="report" href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(t('reportData', lang))}</a>`;
+}
+
+function chooseSearchResult(item: SearchItem): void {
+  setLayer(item.layerId, true);
+
+  if (item.bbox) {
+    map.fitBounds(item.bbox, { padding: SEARCH_FIT_PADDING, maxZoom: SEARCH_FIT_MAX_ZOOM });
+  } else {
+    map.easeTo({ center: [item.lon, item.lat], zoom: SEARCH_POINT_ZOOM });
+  }
+
+  const def = getLayerDef(item.layerId);
+  if (!def?.popup) return;
+  const popup = def.popup;
+  // fitBounds/easeTo above haven't necessarily finished (or even started) painting the tile the
+  // feature lives on yet; 'idle' fires once the map has settled and rendered, so the feature is
+  // actually there to query.
+  map.once('idle', () => {
+    const point = map.project([item.lon, item.lat]);
+    const candidateLayers = map
+      .getStyle()
+      .layers.filter((l) => l.id.startsWith(`${item.layerId}-`))
+      .map((l) => l.id);
+    if (candidateLayers.length === 0) return;
+    const feature = map.queryRenderedFeatures(point, { layers: candidateLayers })[0];
+    if (!feature) return;
+    const name = typeof feature.properties.name === 'string' ? feature.properties.name : undefined;
+    new maplibregl.Popup()
+      .setLngLat([item.lon, item.lat])
+      .setHTML(
+        popup(feature.properties, lang) + reportLinkHtml(item.layerId, name, item.lon, item.lat),
+      )
+      .addTo(map);
+  });
+}
+
+const searchEl = document.createElement('div');
+app.append(searchEl);
+const searchSheet = mountSearchSheet(searchEl, {
+  lang,
+  search(query) {
+    return searchIndex(buildIndex(), query);
+  },
+  onChoose(item) {
+    chooseSearchResult(item);
+  },
+  onClose() {},
+});
+
+ui.searchButton.addEventListener('click', () => {
+  ui.closeMore();
+  searchSheet.open();
 });
 
 // Keeps the map in sync with layer toggles made through the panel (or any other future writer of

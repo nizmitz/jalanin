@@ -254,6 +254,16 @@ export function transitDef(
     return `<b>${escapeHtml(ref)}</b> · ${escapeHtml(name)}<br><small>${escapeHtml(network)}</small>`;
   }
 
+  // Search index (Task A9): a line's `sub` is its own `ref` (e.g. "9C"), not the network, so
+  // search.ts can match a typed ref exactly even when it isn't a prefix of the line's name.
+  function searchable(feature: Feature): { name: string; sub?: string } | null {
+    if (isLine(feature)) return { name: feature.properties.name, sub: feature.properties.ref };
+    if (feature.geometry.type === 'Point' && isStationProps(feature.properties)) {
+      return { name: feature.properties.name, sub: feature.properties.network };
+    }
+    return null;
+  }
+
   return {
     id,
     group: 'transit',
@@ -264,6 +274,7 @@ export function transitDef(
     aboveLabels: (layerId) => layerId === `${id}-label`,
     popup,
     legend,
+    searchable,
   };
 }
 
