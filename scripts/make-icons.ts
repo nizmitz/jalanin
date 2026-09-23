@@ -44,6 +44,34 @@ function iconSvg(size: number, corner: number): string {
 </svg>`;
 }
 
+// Social card: the icon mark on the left, wordmark + tagline on the right. Text is drawn with
+// the self-hosted Barlow files (sharp embeds them via @font-face with a file:// src) so the
+// card matches the app; if the font fails to load, librsvg falls back to a system sans, which
+// is acceptable for a share image.
+function ogSvg(): string {
+  const w = 1200;
+  const h = 630;
+  const mark = 300;
+  const markX = 80;
+  const markY = (h - mark) / 2;
+  const textX = markX + mark + 72;
+  return `
+<svg xmlns="http://www.w3.org/2000/svg" width="${String(w)}" height="${String(h)}" viewBox="0 0 ${String(w)} ${String(h)}">
+  <style>
+    @font-face { font-family: 'Barlow Condensed'; src: url('${process.cwd()}/public/fonts/barlow-condensed-700.woff2') format('woff2'); font-weight: 700; }
+    @font-face { font-family: 'Barlow'; src: url('${process.cwd()}/public/fonts/barlow-400.woff2') format('woff2'); font-weight: 400; }
+    .wordmark { font-family: 'Barlow Condensed', 'Helvetica Neue', sans-serif; font-weight: 700; font-size: 128px; fill: #F2EFE8; letter-spacing: 2px; }
+    .tagline { font-family: 'Barlow', 'Helvetica Neue', sans-serif; font-size: 42px; fill: #A39E93; }
+  </style>
+  <rect x="0" y="0" width="${String(w)}" height="${String(h)}" fill="${PLATE_BLACK}" />
+  <g transform="translate(${String(markX)}, ${String(markY)})">
+    ${iconSvg(mark, 48).replace(/<svg[^>]*>|<\/svg>/g, '')}
+  </g>
+  <text class="wordmark" x="${String(textX)}" y="${String(h / 2 - 8)}">JALANIN</text>
+  <text class="tagline" x="${String(textX)}" y="${String(h / 2 + 62)}">Gage, tol, banjir, MRT — sekali lihat.</text>
+</svg>`;
+}
+
 interface Target {
   file: string;
   size: number;
@@ -67,6 +95,9 @@ async function main(): Promise<void> {
     writeFileSync(target.file, png);
     console.log(`wrote ${target.file} (${String(png.length)} bytes)`);
   }
+  const og = await sharp(Buffer.from(ogSvg())).png().toBuffer();
+  writeFileSync('public/og.png', og);
+  console.log(`wrote public/og.png (${String(og.length)} bytes)`);
 }
 
 await main();

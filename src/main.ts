@@ -33,6 +33,7 @@ import {
 } from './store';
 import { mountUi } from './ui';
 import { mountAbout } from './about';
+import { motionDuration } from './motion';
 import { mountExemptionsSheet } from './exemptions-sheet';
 import { APP_VERSION } from './version';
 import { acquireWakeLock } from './wake';
@@ -62,6 +63,8 @@ if (!app) throw new Error('missing #app element');
 
 const mapEl = document.createElement('div');
 mapEl.className = 'map';
+mapEl.id = 'map'; // skip-link target (see index.html)
+mapEl.tabIndex = -1; // focusable by the skip link without entering the tab order
 const uiEl = document.createElement('div');
 app.append(mapEl, uiEl);
 
@@ -116,7 +119,7 @@ const ui = mountUi(uiEl, {
     void shareCurrentUrl();
   },
   onNorth() {
-    map.easeTo({ bearing: 0, pitch: 0, duration: NORTH_EASE_MS });
+    map.easeTo({ bearing: 0, pitch: 0, duration: motionDuration(NORTH_EASE_MS) });
   },
   onExemptions() {
     exemptionsSheet.open();
@@ -260,7 +263,7 @@ function onFix(f: Fix): void {
       bearing: bearing ?? map.getBearing(),
       pitch: 45,
       zoom: Math.max(map.getZoom(), 15),
-      duration: 500,
+      duration: motionDuration(500),
     });
   }
 
@@ -431,9 +434,17 @@ function chooseSearchResult(item: SearchItem): void {
   setLayer(item.layerId, true);
 
   if (item.bbox) {
-    map.fitBounds(item.bbox, { padding: SEARCH_FIT_PADDING, maxZoom: SEARCH_FIT_MAX_ZOOM });
+    map.fitBounds(item.bbox, {
+      padding: SEARCH_FIT_PADDING,
+      maxZoom: SEARCH_FIT_MAX_ZOOM,
+      duration: motionDuration(600),
+    });
   } else {
-    map.easeTo({ center: [item.lon, item.lat], zoom: SEARCH_POINT_ZOOM });
+    map.easeTo({
+      center: [item.lon, item.lat],
+      zoom: SEARCH_POINT_ZOOM,
+      duration: motionDuration(600),
+    });
   }
 
   const def = getLayerDef(item.layerId);
