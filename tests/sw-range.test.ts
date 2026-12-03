@@ -1,17 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// @vitest-environment node
+import { describe, expect, it, vi } from 'vitest';
 import { createPartialResponse } from 'workbox-range-requests';
 
-// jsdom's global `Blob` is a different class than the one its own `Response.blob()` actually
-// returns (which comes from Node's underlying undici implementation), so workbox's
-// `instanceof Blob` assertion fails against the jsdom class. Point the global at whichever Blob
-// class Response.blob() really produces — a minimal polyfill, not a behavior change.
-beforeEach(async () => {
-  const probe = await new Response(new Uint8Array(1)).blob();
-  vi.stubGlobal('Blob', probe.constructor);
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
+// Runs under Node's native fetch classes: jsdom's Response does not read the bodies of the Blobs
+// workbox slices, so the 206 body would come back as "[object Blob]". Workbox only needs `self`.
+vi.hoisted(() => {
+  (globalThis as { self?: unknown }).self ??= globalThis;
 });
 
 // Pins Review Focus item 5: once a full 200 response for /jakarta.pmtiles is sitting in the
