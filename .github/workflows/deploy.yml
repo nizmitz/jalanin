@@ -1,0 +1,44 @@
+name: deploy
+on:
+  push:
+    branches: [main]
+  # Also dispatched by pmtiles.yml after a basemap refresh.
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+jobs:
+  cloudflare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: '22', cache: npm }
+      - name: Download basemap release assets
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          set -euo pipefail
+          mkdir -p public
+          gh release download basemap-latest -p "jakarta.pmtiles" -p "basemap-assets.tar.gz" -D public --repo "${{ github.repository }}"
+          tar -xzf public/basemap-assets.tar.gz -C public
+          rm public/basemap-assets.tar.gz
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      # The basemap is over the 25 MiB static-asset limit, so it lives in R2 and worker/index.ts
+      # serves it. Re-uploading identical bytes keeps the same ETag, so client caches stay valid.
+      - name: Upload basemap to R2
+        run: >-
+          npx wrangler r2 object put jalanin-basemap/jakarta.pmtiles --remote
+          --file public/jakarta.pmtiles --content-type application/octet-stream
+        env:
+          CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}'
+          CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}'
+      - name: Deploy worker + static assets
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}'
+          CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}'
