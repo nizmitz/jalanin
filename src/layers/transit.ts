@@ -20,6 +20,8 @@ import type { LayerDef, LayerStyleSpec, LegendEntry } from './types';
 interface FareRange {
   min: number;
   max: number;
+  // Distance-based with no published cap here: show "from Rp…" rather than a flat price.
+  from?: boolean;
   note?: string;
 }
 interface FaresData {
@@ -77,15 +79,16 @@ export function nearbyParking(
     .slice(0, NEARBY_PARKING_LIMIT);
 }
 
-function formatFareRange(range: FareRange): string {
+function formatFareRange(range: FareRange, lang: Lang): string {
   const fmt = (n: number) => `Rp${n.toLocaleString('id-ID')}`;
+  if (range.from) return `${t('fareFrom', lang)} ${fmt(range.min)}`;
   return range.min === range.max ? fmt(range.min) : `${fmt(range.min)}–${fmt(range.max)}`;
 }
 
 // Maps a station's `network` tag (as OSM spells it, e.g. "LRT Jakarta", "KAI Commuter") to the
 // matching fares.json operator, or undefined when it doesn't match a known operator (a foreign
 // network tag, or an empty string).
-export function fareHint(network: string): string | undefined {
+export function fareHint(network: string, lang: Lang): string | undefined {
   const n = network.toLowerCase();
   let range: FareRange | undefined;
   if (n.includes('jabodebek')) range = FARES.operators.lrtJabodebek;
@@ -94,7 +97,7 @@ export function fareHint(network: string): string | undefined {
   else if (n.includes('kai commuter') || n.includes('krl')) range = FARES.operators.krl;
   else if (n.includes('transjakarta')) range = FARES.operators.transjakarta;
   if (!range) return undefined;
-  return formatFareRange(range);
+  return formatFareRange(range, lang);
 }
 
 type TransitId = 'mrt' | 'lrt' | 'krl' | 'transjakarta';
@@ -240,9 +243,11 @@ export function transitDef(
         parts.push(`<br><small>${escapeHtml(t('nearbyParking', lang))}</small><ul>${items}</ul>`);
       }
 
-      const fare = fareHint(props.network);
+      const fare = fareHint(props.network, lang);
       if (fare) {
-        parts.push(`<small>${escapeHtml(t('fareHint', lang))}: ${escapeHtml(fare)}</small>`);
+        parts.push(
+          `${nearby.length > 0 ? '' : '<br>'}<small>${escapeHtml(t('fareHint', lang))}: ${escapeHtml(fare)}</small>`,
+        );
       }
 
       return parts.join('');

@@ -183,18 +183,18 @@ describe('nearbyParking', () => {
 
 describe('fareHint', () => {
   it('maps MRT/KRL/Transjakarta networks to a fare range', () => {
-    expect(fareHint('MRT Jakarta')).toBe('Rp3.000–Rp14.000');
-    expect(fareHint('KAI Commuter')).toBe('Rp3.000');
-    expect(fareHint('Transjakarta')).toBe('Rp3.500');
+    expect(fareHint('MRT Jakarta', 'id')).toBe('Rp3.000–Rp14.000');
+    expect(fareHint('KAI Commuter', 'id')).toBe('mulai Rp3.000');
+    expect(fareHint('Transjakarta', 'id')).toBe('Rp3.500');
   });
 
   it('distinguishes LRT Jakarta from LRT Jabodebek', () => {
-    expect(fareHint('LRT Jakarta')).toBe('Rp5.000');
-    expect(fareHint('LRT Jabodebek')).toBe('Rp5.000–Rp20.000');
+    expect(fareHint('LRT Jakarta', 'id')).toBe('Rp5.000');
+    expect(fareHint('LRT Jabodebek', 'id')).toBe('Rp5.000–Rp20.000');
   });
 
   it('returns undefined for an unrecognised network', () => {
-    expect(fareHint('Angkutan Kota')).toBeUndefined();
+    expect(fareHint('Angkutan Kota', 'id')).toBeUndefined();
   });
 });
 

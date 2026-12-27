@@ -83,6 +83,7 @@ export type StringKey =
   | 'dataSourceBasemap'
   | 'nearbyParking'
   | 'fareHint'
+  | 'fareFrom'
   | 'capacity'
   | 'tarif'
   | 'official'
@@ -174,6 +175,7 @@ export const STRINGS: Record<Lang, Record<StringKey, string>> = {
     dataSourceBasemap: 'Peta dasar',
     nearbyParking: 'Parkir terdekat',
     fareHint: 'Tarif',
+    fareFrom: 'mulai',
     capacity: 'Kapasitas',
     tarif: 'Tarif parkir',
     official: 'Resmi Dishub',
@@ -263,6 +265,7 @@ export const STRINGS: Record<Lang, Record<StringKey, string>> = {
     dataSourceBasemap: 'Basemap',
     nearbyParking: 'Nearby parking',
     fareHint: 'Fare',
+    fareFrom: 'from',
     capacity: 'Capacity',
     tarif: 'Parking rate',
     official: 'Official (Dishub)',

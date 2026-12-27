@@ -376,8 +376,10 @@ async function shareCurrentUrl(): Promise<void> {
     try {
       await navigator.share({ url });
       return;
-    } catch {
-      // User cancelled the share sheet, or the platform rejected it — fall through to clipboard.
+    } catch (err) {
+      // User closed the share sheet: leave their clipboard alone.
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      // The platform rejected it — fall through to clipboard.
     }
   }
   try {

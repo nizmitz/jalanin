@@ -529,6 +529,37 @@ button {
 }
 
 /* "Lapor data salah" link at the foot of every feature popup (src/layers/manager.ts). */
+/* maplibre-gl.css loads after this file and hardcodes a white popup, which is unreadable with the
+   dark theme's light text; #app gives these rules the extra specificity. */
+#app .maplibregl-popup-content {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+#app .maplibregl-popup-close-button {
+  color: var(--ink);
+}
+
+#app .maplibregl-popup-anchor-top .maplibregl-popup-tip,
+#app .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+#app .maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--panel);
+}
+
+#app .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+#app .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+#app .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--panel);
+}
+
+#app .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--panel);
+}
+
+#app .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--panel);
+}
+
 .maplibregl-popup-content .report {
   display: inline-block;
   margin-top: 6px;
