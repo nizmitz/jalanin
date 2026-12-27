@@ -1,4 +1,4 @@
-// Cloudflare Worker + static assets for maps.nizmitz.com (replaces the droplet nginx container).
+// Cloudflare Worker + static assets for maps.nizmitz.com.
 // Static bundle: dist/ (vite build). Basemap: R2 bucket `jalanin-basemap`, key `jakarta.pmtiles`,
 // served by worker/index.ts because it is over the 25 MiB static-asset file limit.
 {
@@ -18,5 +18,6 @@
   "routes": [{ "pattern": "maps.nizmitz.com", "custom_domain": true }],
   "workers_dev": false,
   "r2_buckets": [{ "binding": "BASEMAP", "bucket_name": "jalanin-basemap" }],
-  "observability": { "enabled": true },
+  // Off: the about sheet promises no tracking beyond Cloudflare's standard request logs.
+  "observability": { "enabled": false },
 }

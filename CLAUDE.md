@@ -2,7 +2,7 @@
 
 Mobile-first static PWA (Vite + TS, MapLibre GL JS + PMTiles) for driving in Jakarta:
 the 25 ganjil-genap roads plus MRT/LRT/KRL/Transjakarta layers. No backend; deployed as
-a static bundle behind nginx.
+a static bundle on Cloudflare Workers (static assets + R2 for the basemap).
 
 Layers are declared in `src/layers/registry.ts` (`LayerDef`) and added to the map by
 `src/layers/manager.ts`, which survives style reloads and injects each layer's source.
@@ -31,5 +31,8 @@ Rules and geometry are manually curated, not scraped live:
 
 ## Deploy
 
-See `deploy/README.md` for the droplet runbook (`maps.nizmitz.com`, ghost nginx reverse proxy).
-CI publishes `ghcr.io/nizmitz/jalanin`; deploy is a manual `docker compose pull && up -d`.
+`maps.nizmitz.com` is a Cloudflare Worker (`wrangler.jsonc`, `worker/index.ts`). Static files come
+from `dist/` with headers from `public/_headers`; `/jakarta.pmtiles` (over the 25 MiB asset limit)
+is served from R2 bucket `jalanin-basemap` with Range support. Keep the CSP in `public/_headers`
+and `worker/index.ts` in sync. Push to `main` deploys via `.github/workflows/deploy.yml`; manual:
+`npm run deploy`. Local: `npm run preview:cf` (needs the basemap in local R2, see README).

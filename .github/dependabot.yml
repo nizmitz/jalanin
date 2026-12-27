@@ -23,9 +23,3 @@ updates:
       actions: { patterns: ['*'] }
     labels: [deps, ci]
     commit-message: { prefix: 'ci(deps)' }
-  - package-ecosystem: docker
-    directory: /
-    schedule: { interval: weekly, day: monday, time: '03:00', timezone: Asia/Jakarta }
-    cooldown: { default-days: 7 } # let a fresh release bake before it lands here
-    labels: [deps, docker]
-    commit-message: { prefix: 'build(deps)' }

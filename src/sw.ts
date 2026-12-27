@@ -31,7 +31,7 @@ registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html')));
 
 // PMTiles: serve byte ranges from the full cached file once prefetchBasemap() (src/offline.ts)
 // has put one there; otherwise this route falls through to the network, which answers the
-// range request itself (nginx supports Range on static files).
+// range request itself (worker/index.ts answers Range requests from R2).
 registerRoute(
   ({ url }) => url.pathname === '/jakarta.pmtiles',
   new CacheFirst({

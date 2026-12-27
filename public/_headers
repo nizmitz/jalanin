@@ -1,4 +1,4 @@
-# Cloudflare static-asset headers (ported from deploy/nginx/*.conf).
+# Cloudflare static-asset headers (ported from the old nginx config).
 # The /* block must stay in sync with SECURITY_HEADERS in worker/index.ts.
 /*
   X-Content-Type-Options: nosniff

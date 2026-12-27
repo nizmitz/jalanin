@@ -16,13 +16,9 @@ jobs:
         with: { persist-credentials: false, fetch-depth: 0 } # full history for the gitleaks git scan below
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: '22', cache: npm }
-      - name: Install lint binaries (hadolint, actionlint, gitleaks, zizmor, yamllint, pre-commit)
+      - name: Install lint binaries (actionlint, gitleaks, zizmor, yamllint, pre-commit)
         run: |
           set -euo pipefail
-          curl -sSfLO https://github.com/hadolint/hadolint/releases/download/v2.14.0/hadolint-linux-x86_64
-          echo "6bf226944684f56c84dd014e8b979d27425c0148f61b3bd99bcc6f39e9dc5a47  hadolint-linux-x86_64" | sha256sum -c -
-          sudo install -m 0755 hadolint-linux-x86_64 /usr/local/bin/hadolint
-
           curl -sSfLO https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz
           echo "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757  actionlint_1.7.7_linux_amd64.tar.gz" | sha256sum -c -
           tar -xzf actionlint_1.7.7_linux_amd64.tar.gz actionlint
