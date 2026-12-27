@@ -1,0 +1,23 @@
+// Cloudflare Worker + static assets for maps.nizmitz.com.
+// Static bundle: dist/ (vite build). Basemap: R2 bucket `jalanin-basemap`, key `jakarta.pmtiles`,
+// served by worker/index.ts because it is over the 25 MiB static-asset file limit.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jalanin",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/jakarta.pmtiles", "/healthz"],
+  },
+  // Custom domain (Cloudflare creates/owns the DNS record). workers.dev is off: it is blocked by
+  // some Indonesian ISPs, and maps.nizmitz.com is the only public URL.
+  "routes": [{ "pattern": "maps.nizmitz.com", "custom_domain": true }],
+  "workers_dev": false,
+  "r2_buckets": [{ "binding": "BASEMAP", "bucket_name": "jalanin-basemap" }],
+  // Off: the about sheet promises no tracking beyond Cloudflare's standard request logs.
+  "observability": { "enabled": false },
+}
