@@ -48,6 +48,22 @@ Rebuild scripts stamp `data_as_of` themselves. After any data change run `npm te
 
 ## Deploy
 
-See [`deploy/README.md`](deploy/README.md) for the droplet runbook. CI builds and
-publishes the container image to `ghcr.io/nizmitz/jalanin`; deploying a new
-version on the droplet is a manual `docker compose pull && docker compose up -d`.
+`maps.nizmitz.com` runs on Cloudflare Workers (free plan):
+
+- Static bundle (`dist/`) served as Worker static assets, headers from `public/_headers`.
+- `jakarta.pmtiles` (over the 25 MiB static-asset limit) lives in R2 bucket `jalanin-basemap`;
+  `worker/index.ts` serves it with Range support. `/healthz` is answered by the Worker too.
+
+Push to `main` runs `.github/workflows/deploy.yml`: tests, build, upload the basemap from the
+`basemap-latest` release to R2, `wrangler deploy`. The monthly `pmtiles` workflow dispatches it
+after refreshing the basemap. Repo secrets: `CLOUDFLARE_API_TOKEN` (Workers Scripts, Workers R2
+Storage, Workers Routes: Edit; Zone DNS: Edit on `nizmitz.com`) and `CLOUDFLARE_ACCOUNT_ID`.
+
+Manual deploy: `npx wrangler login && npm run deploy`. Local Worker preview:
+
+```sh
+npx wrangler r2 object put jalanin-basemap/jakarta.pmtiles --file public/jakarta.pmtiles --local
+npm run preview:cf
+```
+
+`*.workers.dev` is disabled (some Indonesian ISPs block it); the custom domain is the only URL.

@@ -157,7 +157,7 @@ export const STRINGS: Record<Lang, Record<StringKey, string>> = {
     attributionText:
       'Peta: © kontributor OpenStreetMap (ODbL), Protomaps. Data: Dishub DKI, KAI Commuter, MRT Jakarta, LRT, Transjakarta.',
     disclaimer: 'Bukan sumber resmi. Cek rambu di jalan.',
-    privacyBody: 'Tidak ada pelacakan. Server hanya menyimpan log akses nginx.',
+    privacyBody: 'Tidak ada pelacakan. Hosting (Cloudflare) hanya mencatat log permintaan standar.',
     installHintIOS: 'iOS: Bagikan → Tambah ke Layar Utama',
     installHintAndroid: 'Android: Pasang aplikasi',
     dataSourceHolidays: 'Hari libur nasional',
@@ -238,7 +238,7 @@ export const STRINGS: Record<Lang, Record<StringKey, string>> = {
     attributionText:
       'Map: © OpenStreetMap contributors (ODbL), Protomaps. Data: Dishub DKI, KAI Commuter, MRT Jakarta, LRT, Transjakarta.',
     disclaimer: 'Not an official source. Check the signs on the road.',
-    privacyBody: 'No tracking. The server only keeps nginx access logs.',
+    privacyBody: 'No tracking. The host (Cloudflare) only keeps standard request logs.',
     installHintIOS: 'iOS: Share → Add to Home Screen',
     installHintAndroid: 'Android: Install app',
     dataSourceHolidays: 'National holidays',

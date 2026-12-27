@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write # dispatch deploy.yml so the new basemap reaches R2
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -32,3 +33,6 @@ jobs:
           set -euo pipefail
           gh release create basemap-latest --notes "rolling basemap" --repo "${{ github.repository }}" || true
           gh release upload basemap-latest public/jakarta.pmtiles basemap-assets.tar.gz --clobber --repo "${{ github.repository }}"
+      - name: Redeploy with the new basemap
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh workflow run deploy.yml --ref main --repo "${{ github.repository }}"
