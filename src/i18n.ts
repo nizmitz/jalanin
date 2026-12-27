@@ -57,9 +57,11 @@ export type StringKey =
   | 'onboardBody3'
   | 'next'
   | 'skip'
+  | 'later'
   | 'done'
   | 'exemptions'
   | 'exemptionsBody'
+  | 'exemptionsIntro'
   | 'installHint'
   | 'more'
   | 'switchToEn'
@@ -78,7 +80,14 @@ export type StringKey =
   | 'installHintIOS'
   | 'installHintAndroid'
   | 'dataSourceHolidays'
-  | 'dataSourceBasemap';
+  | 'dataSourceBasemap'
+  | 'nearbyParking'
+  | 'fareHint'
+  | 'fareFrom'
+  | 'capacity'
+  | 'tarif'
+  | 'official'
+  | 'osmSource';
 
 export const STRINGS: Record<Lang, Record<StringKey, string>> = {
   id: {
@@ -138,9 +147,11 @@ export const STRINGS: Record<Lang, Record<StringKey, string>> = {
     onboardBody3: 'Simpan peta Jakarta agar tetap jalan tanpa internet.',
     next: 'Lanjut',
     skip: 'Lewati',
+    later: 'Nanti',
     done: 'Selesai',
     exemptions: 'Pengecualian',
     exemptionsBody: 'Kendaraan tertentu bebas gage, misalnya ambulans dan mobil listrik.',
+    exemptionsIntro: 'Kendaraan berikut bebas dari aturan ganjil-genap berdasarkan Pergub DKI.',
     installHint: 'Tambahkan ke layar utama untuk akses offline.',
     more: 'Lainnya',
     switchToEn: 'Switch to English',
@@ -162,6 +173,13 @@ export const STRINGS: Record<Lang, Record<StringKey, string>> = {
     installHintAndroid: 'Android: Pasang aplikasi',
     dataSourceHolidays: 'Hari libur nasional',
     dataSourceBasemap: 'Peta dasar',
+    nearbyParking: 'Parkir terdekat',
+    fareHint: 'Tarif',
+    fareFrom: 'mulai',
+    capacity: 'Kapasitas',
+    tarif: 'Tarif parkir',
+    official: 'Resmi Dishub',
+    osmSource: 'Sumber OSM',
   },
   en: {
     title: 'Jalanin',
@@ -220,9 +238,11 @@ export const STRINGS: Record<Lang, Record<StringKey, string>> = {
     onboardBody3: 'Save the Jakarta map so it still works without internet.',
     next: 'Next',
     skip: 'Skip',
+    later: 'Later',
     done: 'Done',
     exemptions: 'Exemptions',
     exemptionsBody: 'Some vehicles are exempt from gage, like ambulances and electric cars.',
+    exemptionsIntro: 'These vehicles are exempt from the odd-even rule under Jakarta’s Pergub.',
     installHint: 'Add to your home screen for offline access.',
     more: 'More',
     switchToEn: 'Switch to English',
@@ -243,6 +263,13 @@ export const STRINGS: Record<Lang, Record<StringKey, string>> = {
     installHintAndroid: 'Android: Install app',
     dataSourceHolidays: 'National holidays',
     dataSourceBasemap: 'Basemap',
+    nearbyParking: 'Nearby parking',
+    fareHint: 'Fare',
+    fareFrom: 'from',
+    capacity: 'Capacity',
+    tarif: 'Parking rate',
+    official: 'Official (Dishub)',
+    osmSource: 'OSM source',
   },
 };
 

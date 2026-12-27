@@ -19,3 +19,13 @@ export interface TransitStationProps {
   network: string;
   lines: string[];
 }
+
+export interface ParkRideProps {
+  name: string;
+  kind: 'official' | 'osm';
+  station: string;
+  capacity?: { mobil: number; motor: number } | null;
+  tarif?: string | null;
+  source?: string;
+  data_as_of: string;
+}

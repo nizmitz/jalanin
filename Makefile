@@ -1,4 +1,4 @@
-.PHONY: basemap assets pmtiles icons gage transit build-transit layers
+.PHONY: basemap assets pmtiles icons gage transit build-transit parkride layers
 basemap: assets pmtiles
 assets:
 	bash scripts/fetch-basemap-assets.sh
@@ -12,4 +12,6 @@ transit:
 	npx tsx scripts/fetch-osm.ts --source data/sources/transit.json && npx tsx scripts/build-transit.ts
 build-transit:
 	npx tsx scripts/build-transit.ts
-layers: gage transit
+parkride:
+	npx tsx scripts/fetch-osm.ts --source data/sources/parkride.json && npx tsx scripts/build-parkride.ts
+layers: gage transit parkride

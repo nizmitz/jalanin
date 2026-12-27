@@ -1,0 +1,93 @@
+{
+  "source": [
+    "https://peraturan.bpk.go.id/Details/230083/pergub-prov-dki-jakarta-no-88-tahun-2019",
+    "https://www.jakarta.go.id/ganjil-genap"
+  ],
+  "as_of": "2026-09-22",
+  "items": [
+    {
+      "id": "ev",
+      "id_label": "Kendaraan listrik",
+      "en_label": "Electric vehicles",
+      "note_id": "Kendaraan berbasis baterai bebas melintas tanpa terikat aturan pelat nomor.",
+      "note_en": "Battery electric vehicles may pass regardless of plate number."
+    },
+    {
+      "id": "public-transport",
+      "id_label": "Angkutan umum berpelat kuning",
+      "en_label": "Public transport (yellow plates)",
+      "note_id": "Termasuk bus, angkot, dan taksi berpelat kuning.",
+      "note_en": "Includes buses, minibuses, and taxis with yellow plates."
+    },
+    {
+      "id": "fire",
+      "id_label": "Pemadam kebakaran",
+      "en_label": "Fire trucks",
+      "note_id": "Kendaraan dinas pemadam kebakaran dalam tugas maupun tidak.",
+      "note_en": "Fire department vehicles, on duty or not."
+    },
+    {
+      "id": "ambulance",
+      "id_label": "Ambulans",
+      "en_label": "Ambulances",
+      "note_id": "Kendaraan ambulans dari layanan kesehatan mana pun.",
+      "note_en": "Ambulances from any healthcare provider."
+    },
+    {
+      "id": "fuel-tanker",
+      "id_label": "Truk tangki BBM/BBG",
+      "en_label": "Fuel (BBM/BBG) tanker trucks",
+      "note_id": "Angkutan barang khusus bahan bakar minyak dan gas.",
+      "note_en": "Freight vehicles carrying fuel or gas specifically."
+    },
+    {
+      "id": "cash-transport",
+      "id_label": "Pengangkut uang Bank Indonesia",
+      "en_label": "Bank Indonesia cash transport",
+      "note_id": "Termasuk kendaraan pengisi ATM, di bawah pengawalan Polri.",
+      "note_en": "Includes ATM refill vehicles, under police escort."
+    },
+    {
+      "id": "state-leaders",
+      "id_label": "Kendaraan pimpinan lembaga negara",
+      "en_label": "Vehicles of state institution leaders",
+      "note_id": "Presiden, Wakil Presiden, dan pimpinan MPR/DPR/DPD/MA/MK/KY/BPK.",
+      "note_en": "President, Vice President, and leaders of MPR/DPR/DPD/MA/MK/KY/BPK."
+    },
+    {
+      "id": "official-plates",
+      "id_label": "Kendaraan dinas TNI/Polri",
+      "en_label": "TNI/Polri official (red-plate) vehicles",
+      "note_id": "Kendaraan operasional berpelat dinas merah, TNI, dan Polri.",
+      "note_en": "Operational vehicles with red official plates, TNI, and Polri."
+    },
+    {
+      "id": "disability",
+      "id_label": "Kendaraan penyandang disabilitas",
+      "en_label": "Vehicles for people with disabilities",
+      "note_id": "Kendaraan dengan stiker atau tanda khusus disabilitas.",
+      "note_en": "Vehicles bearing a disability sticker or marker."
+    },
+    {
+      "id": "police-discretion",
+      "id_label": "Kendaraan kepentingan tertentu dengan izin polisi",
+      "en_label": "Vehicles for specific purposes, at police discretion",
+      "note_id": "Termasuk evakuasi kecelakaan lalu lintas dan keperluan lain atas kebijaksanaan Polri.",
+      "note_en": "Includes traffic accident evacuation and other cases at Polri's discretion."
+    },
+    {
+      "id": "foreign-guests",
+      "id_label": "Kendaraan tamu negara",
+      "en_label": "Foreign state guest vehicles",
+      "note_id": "Kendaraan pejabat asing yang sedang menjadi tamu negara.",
+      "note_en": "Vehicles of foreign officials on state visits."
+    },
+    {
+      "id": "motorcycle",
+      "id_label": "Sepeda motor",
+      "en_label": "Motorcycles",
+      "note_id": "Aturan ganjil genap hanya berlaku untuk mobil, bukan sepeda motor.",
+      "note_en": "The odd-even rule only applies to cars, not motorcycles."
+    }
+  ]
+}

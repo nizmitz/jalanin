@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Single-page app: one URL. lastmod is static (set by hand, not build-generated) — bump it
+     by hand when the app changes in a way worth a re-crawl. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://maps.nizmitz.com/</loc>
+    <lastmod>2026-09-23</lastmod>
+  </url>
+</urlset>

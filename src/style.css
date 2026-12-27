@@ -28,9 +28,13 @@
   --panel: #ffffff;
   --line: #d9d4c8;
   --muted: #6b6760;
-  --ok: #1f8f4e;
+  /* Darkened from #1f8f4e so chip text clears 4.5:1 on both --bg and --panel. */
+  --ok: #177a41;
   --no: #c9341a;
   --amber: #e0951c;
+  /* Amber itself is only 2.2:1 on the light ground, so focus rings use a darker tone that
+     clears the 3:1 required of UI components. Dark theme keeps amber, which is 9:1 there. */
+  --focus: #a86a06;
   --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --font-body: 'Barlow', system-ui, sans-serif;
 }
@@ -45,6 +49,7 @@
     --ok: #3dbe6c;
     --no: #f0654a;
     --amber: #f5a623;
+    --focus: #f5a623;
   }
 }
 
@@ -57,6 +62,32 @@
   --ok: #3dbe6c;
   --no: #f0654a;
   --amber: #f5a623;
+  --focus: #f5a623;
+}
+
+/* First focusable element: hidden until focused, then pinned over the top bar. */
+.skip-link {
+  position: absolute;
+  top: -60px;
+  left: 12px;
+  z-index: 5;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  transition: top 120ms ease;
+}
+
+.skip-link:focus {
+  top: calc(env(safe-area-inset-top) + 12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skip-link {
+    transition: none;
+  }
 }
 
 * {
@@ -96,7 +127,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--amber);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -180,6 +211,21 @@ button {
   border-color: var(--no);
 }
 
+/* "Pengecualian" link next to the gage status chip (src/exemptions-sheet.ts). */
+.exemptions-link {
+  flex: none;
+  height: 48px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .fab-stack {
   position: absolute;
   right: 12px;
@@ -188,6 +234,11 @@ button {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* .fab sets display, which would otherwise beat the browser's [hidden] rule. */
+.fab[hidden] {
+  display: none;
 }
 
 .fab {
@@ -478,6 +529,37 @@ button {
 }
 
 /* "Lapor data salah" link at the foot of every feature popup (src/layers/manager.ts). */
+/* maplibre-gl.css loads after this file and hardcodes a white popup, which is unreadable with the
+   dark theme's light text; #app gives these rules the extra specificity. */
+#app .maplibregl-popup-content {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+#app .maplibregl-popup-close-button {
+  color: var(--ink);
+}
+
+#app .maplibregl-popup-anchor-top .maplibregl-popup-tip,
+#app .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+#app .maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--panel);
+}
+
+#app .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+#app .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+#app .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--panel);
+}
+
+#app .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--panel);
+}
+
+#app .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--panel);
+}
+
 .maplibregl-popup-content .report {
   display: inline-block;
   margin-top: 6px;
@@ -499,4 +581,35 @@ button {
 .badge--amber {
   background: var(--amber);
   color: #141414;
+}
+
+.exemptions-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exemptions-item {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.exemptions-item:last-child {
+  border-bottom: none;
+}
+
+.exemptions-item__label {
+  display: block;
+  font-weight: 700;
+}
+
+.exemptions-item__note {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.exemptions-asof {
+  color: var(--muted);
+  font-size: 12px;
 }

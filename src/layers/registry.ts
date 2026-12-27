@@ -1,4 +1,5 @@
 import { GAGE_COLORS } from '../gage-layer';
+import { PARKRIDE } from './parkride';
 import { KRL, LRT, MRT, TRANSJAKARTA } from './transit';
 import type { LayerDef } from './types';
 
@@ -20,7 +21,7 @@ export const GAGE_PSEUDO: LayerDef = {
   ],
 };
 
-export const LAYERS: readonly LayerDef[] = [GAGE_PSEUDO, MRT, LRT, KRL, TRANSJAKARTA];
+export const LAYERS: readonly LayerDef[] = [GAGE_PSEUDO, MRT, LRT, KRL, TRANSJAKARTA, PARKRIDE];
 
 export function getLayerDef(id: string): LayerDef | undefined {
   return LAYERS.find((def) => def.id === id);
