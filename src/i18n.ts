@@ -57,6 +57,7 @@ export type StringKey =
   | 'onboardBody3'
   | 'next'
   | 'skip'
+  | 'later'
   | 'done'
   | 'exemptions'
   | 'exemptionsBody'
@@ -145,6 +146,7 @@ export const STRINGS: Record<Lang, Record<StringKey, string>> = {
     onboardBody3: 'Simpan peta Jakarta agar tetap jalan tanpa internet.',
     next: 'Lanjut',
     skip: 'Lewati',
+    later: 'Nanti',
     done: 'Selesai',
     exemptions: 'Pengecualian',
     exemptionsBody: 'Kendaraan tertentu bebas gage, misalnya ambulans dan mobil listrik.',
@@ -234,6 +236,7 @@ export const STRINGS: Record<Lang, Record<StringKey, string>> = {
     onboardBody3: 'Save the Jakarta map so it still works without internet.',
     next: 'Next',
     skip: 'Skip',
+    later: 'Later',
     done: 'Done',
     exemptions: 'Exemptions',
     exemptionsBody: 'Some vehicles are exempt from gage, like ambulances and electric cars.',
