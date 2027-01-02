@@ -13,6 +13,9 @@ jobs:
   cloudflare:
     runs-on: ubuntu-latest
     timeout-minutes: 15 # wrangler can hang on the custom-domain trigger step
+    # Environment secrets are only readable from main (Settings > Environments > production >
+    # Deployment branches), so pull_request workflows never see the token.
+    environment: production
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -37,9 +40,9 @@ jobs:
           --file public/jakarta.pmtiles --content-type application/octet-stream
         env:
           CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}'
-          CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}'
+          CLOUDFLARE_ACCOUNT_ID: '${{ vars.CLOUDFLARE_ACCOUNT_ID }}'
       - name: Deploy worker + static assets
         run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}'
-          CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}'
+          CLOUDFLARE_ACCOUNT_ID: '${{ vars.CLOUDFLARE_ACCOUNT_ID }}'

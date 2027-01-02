@@ -56,8 +56,9 @@ Rebuild scripts stamp `data_as_of` themselves. After any data change run `npm te
 
 Push to `main` runs `.github/workflows/deploy.yml`: tests, build, upload the basemap from the
 `basemap-latest` release to R2, `wrangler deploy`. The monthly `pmtiles` workflow dispatches it
-after refreshing the basemap. Repo secrets: `CLOUDFLARE_API_TOKEN` (Workers Scripts, Workers R2
-Storage, Workers Routes: Edit; Zone DNS: Edit on `nizmitz.com`) and `CLOUDFLARE_ACCOUNT_ID`.
+after refreshing the basemap. It runs in the `production` environment (deployable from `main` only), which holds secret
+`CLOUDFLARE_API_TOKEN` (Workers Scripts, Workers R2 Storage, Workers Routes: Edit; Zone DNS:
+Edit on `nizmitz.com`) and variable `CLOUDFLARE_ACCOUNT_ID`.
 
 Manual deploy: `npx wrangler login && npm run deploy`. Local Worker preview:
 
