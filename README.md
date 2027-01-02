@@ -38,7 +38,7 @@ Data is not fetched at runtime -- it is versioned in the repo and rebuilt on dem
   changes, edit `data/sources/gage.json` then run `make gage` (`scripts/fetch-osm.ts` +
   `scripts/build-gage.ts`) to regenerate `data/gage.geojson`.
 - **Hours** (`src/gage.ts`, `HOURS`): edit directly if the gage time windows change.
-- **Holidays** (`src/data/holidays-2026.json`): add next year's holiday list before
+- **Holidays** (`src/data/holidays-<year>.json`): add next year's holiday list before
   January 1 and wire it into `src/holidays.ts`.
 - **Transit** (`data/sources/transit.json`, `data/layers/*.geojson`): run `make transit`
   to refetch route masters from OSM and rebuild the four layer files.
