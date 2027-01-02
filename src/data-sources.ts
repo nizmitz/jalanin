@@ -1,7 +1,7 @@
 // Feeds the About sheet's data-sources table (src/about.ts): one row per curated/layer data file
 // plus the basemap, each with its `data_as_of` and source URL(s) so a stale entry can be flagged
 // (src/freshness.ts) and linked back to where it came from.
-import { HOLIDAYS_AS_OF, HOLIDAYS_SOURCE } from './holidays';
+import { HOLIDAYS_AS_OF, HOLIDAYS_SOURCES } from './holidays';
 import { LAYERS } from './layers/registry';
 import { GAGE_ROADS } from './roads';
 import type { StringKey } from './i18n';
@@ -43,7 +43,7 @@ export function listDataSources(): DataSourceEntry[] {
     id: 'holidays',
     labelKey: 'dataSourceHolidays',
     asOf: HOLIDAYS_AS_OF,
-    sources: [HOLIDAYS_SOURCE],
+    sources: HOLIDAYS_SOURCES,
   });
 
   entries.push({
